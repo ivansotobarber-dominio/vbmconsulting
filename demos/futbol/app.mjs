@@ -10,7 +10,7 @@ import {domainDefaultsUI8,renderDomain8,domainEvent8} from './domain-view-v8.mjs
 import {renderPrintV8,preparePrintV8} from './print-v8.mjs';
 import {matchEntries8,matchEntry8,renderMatchboards8,renderMatchMeta8,matchCommand8,copyMatchExtensions8} from './matchboards-v8.mjs';
 import {libraryDefaults,newExercise,objectiveLabels} from './library-controller-v6.mjs';
-import {libraryView,libraryResults,tagFields} from './library-view-v6.mjs';
+import {libraryView,libraryResults,tagFields,enhanceWorkspace,filterRoster} from './library-view-v6.mjs';
 import {createPlayback7} from './playback-v7.mjs';
 import {boardSVG7 as boardSVG,objectSVG7 as objectSVG,boardEditor7,phaseToolbar7,phaseQuickToolbar7,inspector7 as inspector} from './board-v7.mjs';
 import {manualLoadForm,loadForm,weekComparison,categoryBadge,seasonCalendar,sessionLibrary} from './planning-v7.mjs';
@@ -162,6 +162,32 @@ const formBaselines = new Map();
 let analysisReturn = null;
 let analysisSide = 'own';
 let planningExerciseId = null;
+const uxReturns=[];
+let rosterQuery='';
+function rememberContext(label,trigger){
+  uxReturns.push({label,trigger,view,section,boardKey,matchBoardId,rivalBoardOpen,analysisSide,domainUi:structuredClone(domainUi),exerciseOwner,selectedExerciseId,selectedPlayerId,selectedRivalId,selectedPieceId,period,ui:{...ui4},scrollX:window.scrollX,scrollY:window.scrollY,details:$$('#view-panel details[open]').map(n=>n.id).filter(Boolean)});
+}
+function returnContext(){
+  if(!uxReturns.length||!canLeave())return false;
+  const origin=uxReturns.pop();
+  ({view,section,boardKey,matchBoardId,rivalBoardOpen,analysisSide,domainUi,exerciseOwner,selectedExerciseId,selectedPlayerId,selectedRivalId,selectedPieceId,period}=origin);Object.assign(ui4,origin.ui);
+  render();for(const id of origin.details){const node=document.getElementById(id);if(node)node.open=true;}
+  $(origin.trigger)?.focus({preventScroll:true});window.scrollTo(origin.scrollX,origin.scrollY);return true;
+}
+function uxAction(action,b){
+  if(action==='ux-return'){returnContext();return true;}
+  if(action==='ux-participants'){focusOpen('#exercise-participants');return true;}
+  if(action==='ux-called'){focusOpen('#session-edit input[name="called"]');return true;}
+  if(action==='ux-session-board'){focusElement('.exercise-sheet .pitch');$('.exercise-sheet .v7-tactical-workspace')?.scrollIntoView({block:'start'});return true;}
+  if(action==='ux-roster-list'){focusElement('#v5-search');$('#v5-search')?.scrollIntoView({block:'center'});return true;}
+  if(!['ux-session-library','ux-own','ux-rival','ux-player'].includes(action))return false;
+  if(!canLeave())return true;
+  const label=view==='board'?'la pizarra':view==='match'?'partido':view==='analysis'?'análisis':currentSession()?.title??'sesión';
+  rememberContext(label,`[data-ux-action="${action}"]`);
+  if(action==='ux-session-library'){libraryUi.destination=currentSession().id;exerciseOwner='library';section='week';view='library';selectedExerciseId=state.library[0]?.id??null;boardKey=null;render();focusElement('#v6-search');return true;}
+  if(action==='ux-player'){rosterUi.playerId=selectedPlayerId=b.dataset.id;rosterUi.mode='profile';section=view='roster';render();focusElement('.roster-player-title');return true;}
+  analysisSide=action==='ux-own'?'own':'rival';section=view='analysis';domainUi={...domainUi,personKind:analysisSide,personId:analysisSide==='own'?selectedPlayerId:selectedRivalId,tab:analysisSide==='own'?'profiles':'rivals'};render();focusElement('#analysis-side');return true;
+}
 const formNames={'session-edit':'Sesión','exercise-form':'Ejercicio','analysis-form':'Análisis','match-form':'Once','board-form':'Consigna','person-form':'Ficha','new-session-form':'Nueva sesión','v4-plan-session':'Planificación de sesión','v4-plan-exercise':'Planificación de ejercicio','v4-fixture':'Partido de referencia','v4-phase':'Fase','v4-season':'Temporada','v4-record':'Registro ficticio','v4-nutrition':'Pauta ficticia','v4-problem':'Problema','v4-partitions':'Banquillo y consignas'};
 Object.assign(formNames,{'v5-profile':'Datos deportivos','v5-season':'Temporada deportiva','v5-competition':'Competición','v5-session-season':'Atribución de sesión','v5-stat':'Estadística de partido','v5-rule':'Nueva versión de regla','v5-sanction':'Sanción manual'});
 Object.assign(formNames,{'v7-load-form':'Volumen e índice DEMO','v7-categories':'Categorías manuales','v7-analysis-form':'Plan prepartido','v7-phase-form':'Nombre de fase'});
@@ -232,7 +258,7 @@ function canLeave() {
   for(const form of coreForms())if(dirtyForms.has(form.id))HTMLFormElement.prototype.reset.call(form);
   refreshDirty();return true;
 }
-function focusElement(selector) { $(selector)?.focus(); }
+function focusElement(selector) { focusOpen(selector); }
 function focusOpen(selector){const node=$(selector);for(let parent=node?.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;node?.focus();}
 function selectRosterPlayer(id){if(!state.players.some(p=>p.id===id))return;rosterUi.playerId=selectedPlayerId=id;rosterUi.statId=rosterUi.sanctionId=null;ui4.recordId=ui4.nutritionId=null;render();focusElement('.roster-player-title');}
 function changeView(next, focus = false, keepReturn = false) {
@@ -241,7 +267,7 @@ function changeView(next, focus = false, keepReturn = false) {
   playback.stop();
   if (!canLeave()) return false;
   playback.stop();if(next!=='summary')ui4.framePrint=null;
-  if(['week','analysis','match','roster','academy'].includes(next)){if(!keepReturn)analysisReturn=null;section=next;boardKey=null;matchBoardId=null;rivalBoardOpen=false;exerciseSummaryOnly=false;if(next==='roster')selectedPlayerId=rosterUi.playerId;if(next==='week'&&!keepReturn)exerciseOwner='session';}
+  if(['week','analysis','match','roster','academy'].includes(next)){if(!keepReturn){analysisReturn=null;uxReturns.length=0;}section=next;boardKey=null;matchBoardId=null;rivalBoardOpen=false;exerciseSummaryOnly=false;if(next==='roster')selectedPlayerId=rosterUi.playerId;if(next==='week'&&!keepReturn)exerciseOwner='session';}
   view = next; selectedPieceId = null; render();
   if (focus) focusElement('#view-panel h1');
   return true;
@@ -251,7 +277,7 @@ function heading(title, subtitle, actions = '') {
 }
 function render(preview=false) {
   if(CLUB_MODE&&!state)return;
-  const enteringBoard=view==='board'&&document.body.dataset.view!=='board',openBoardDetails=$$('.v7-tactical-workspace details[open]').map(n=>n.id),oldBoardContext=ui4.boardContext;
+  const enteringBoard=view==='board'&&document.body.dataset.view!=='board',openBoardDetails=$$('.v7-tactical-workspace details[open],.ux-exercise-details[open]').map(n=>n.id),oldBoardContext=ui4.boardContext;
   if(view==='academy'&&academyController)return;
   if(academyController){academyController.destroy();academyController=null;}
   academyMountToken++;
@@ -290,6 +316,7 @@ function render(preview=false) {
   if(view==='week')for(const s of state.sessions){const node=$(`[data-action="session"][data-id="${CSS.escape(s.id)}"] small`);if(node)node.textContent=`${s.tasks.length} ejercicios · ${volume(s)}`;}
   if(analysisReturn&&view==='week'&&$('.exercise-sheet'))$('.exercise-sheet').insertAdjacentHTML('afterbegin',`<div class="context-return"><button class="secondary" data-action="return-analysis" title="Volver al análisis de origen">${icon('arrow-left')}Volver al análisis</button></div>`);
   for(const link of $$('[data-action="open-exercise-link"]')){const target=exerciseTarget(state.problems.find(p=>p.id===link.dataset.id)?.exerciseId);link.disabled=!target;link.title=target?`Ir al ejercicio: ${target.exercise.title}`:'Ejercicio no disponible';}
+  enhanceWorkspace({view,session:currentSession(),playerId:selectedPlayerId,players:state.players,returnLabel:uxReturns.at(-1)?.label,rosterQuery,libraryDestination:state.sessions.find(s=>s.id===libraryUi.destination)});
   if(oldBoardContext===ui4.boardContext)for(const id of openBoardDetails){const node=document.getElementById(id);if(node)node.open=true;}
   baselineForms();icons();storageUI();if(CLUB_MODE)clubReadonly();if(enteringBoard)window.scrollTo(0,0);
 }
@@ -528,9 +555,9 @@ function v8Action(action,b){
     if(action==='v8m-project'){view='projection8';projectionIndex=0;render();focusElement('#view-panel h1');return true;}
     if(action==='v8m-project-close'){view='match';render();return true;}
     if(action==='v8m-project-prev'||action==='v8m-project-next'){projectionIndex=Math.max(0,Math.min(matchEntries8(state,ui4.variantId).length-1,projectionIndex+(action.endsWith('next')?1:-1)));render();return true;}
-    if(action==='v8m-open'){matchBoardId=b.dataset.id;boardKey=matchEntry8(state,ui4.variantId,matchBoardId).groupKey;rivalBoardOpen=false;section='match';view='board';ui4.frameIndex=-1;render();focusElement('#view-panel h1');return true;}
-    if(action==='v8m-rival-board'){rivalBoardOpen=true;section='analysis';view='board';render();return true;}
-    if(action==='v8m-rival-profile'){if(!state.rivals.some(p=>p.id===selectedPieceId))throw new Error('Selecciona una pieza vinculada a una ficha rival');selectedRivalId=selectedPieceId;rivalBoardOpen=false;section=view='analysis';analysisSide='rival';domainUi={...domainUi,tab:'profiles',personKind:'rival',personId:selectedRivalId};render();focusElement('#person-name');return true;}
+    if(action==='v8m-open'){rememberContext('partido',`[data-action="v8m-open"][data-id="${CSS.escape(b.dataset.id)}"]`);matchBoardId=b.dataset.id;boardKey=matchEntry8(state,ui4.variantId,matchBoardId).groupKey;rivalBoardOpen=false;section='match';view='board';ui4.frameIndex=-1;render();focusElement('#view-panel h1');return true;}
+    if(action==='v8m-rival-board'){rememberContext('análisis rival','[data-action="v8m-rival-board"]');rivalBoardOpen=true;section='analysis';view='board';render();return true;}
+    if(action==='v8m-rival-profile'){if(!state.rivals.some(p=>p.id===selectedPieceId))throw new Error('Selecciona una pieza vinculada a una ficha rival');rememberContext('la pizarra rival','[data-action="v8m-rival-profile"]');selectedRivalId=selectedPieceId;rivalBoardOpen=false;section=view='analysis';analysisSide='rival';domainUi={...domainUi,tab:'profiles',personKind:'rival',personId:selectedRivalId};render();focusElement('#person-name');return true;}
     if(action==='v8m-place-rival'){
       const candidate=structuredClone(state),board=candidate.domainV8.rivalBoard,positions=FORMATIONS[candidate.analysisV7.rivalFormation];
       candidate.domainV8.rivalLineupSlots.forEach((id,i)=>{if(id&&!board.pieces.some(p=>p.id===id)){if(board.pieces.length>=40)throw new Error('Limite de piezas en pizarra');board.pieces.push({id,kind:'player',label:String(candidate.domainV8.rivalProfiles.find(p=>p.rivalId===id)?.dorsal??i+1),x:positions[i][0],y:positions[i][1],team:'B',role:i===0?'keeper':''});}});
@@ -679,7 +706,7 @@ function v7Action(action,b){
   if(action==='v7-record'){if(motion.matches){notify('Movimiento reducido: grabación no iniciada.',true);return true;}playback.record([snapshot(currentBoardRoot()),...currentBoardRoot().frames.map(f=>f.snapshot)]).catch(e=>notify(e.message,true));return true;}
   if(action==='v7-calendar-season'){ui4.weekMode='season';render();return true;}
   if(action==='v7-season-month'){period='month';ui4.weekMode='microcycle';selectDate(b.dataset.date);return true;}
-  if(action==='v7-own-player'){section=view='roster';rosterUi.playerId=selectedPlayerId=b.dataset.id;render();focusElement('.roster-player-title');return true;}
+  if(action==='v7-own-player'){rememberContext('análisis de nuestro equipo',`[data-action="v7-own-player"][data-id="${CSS.escape(b.dataset.id)}"]`);section=view='roster';rosterUi.mode='profile';rosterUi.playerId=selectedPlayerId=b.dataset.id;render();focusElement('.roster-player-title');return true;}
   if(action==='v7-report'){openPrint8({kind:analysisSide==='own'?'analysis-own':'analysis-rival'});return true;}
   if(action==='v7-present'){presentationIndex=0;presentationPrint=false;view='presentation';section='analysis';render();focusElement('#print-summary h2');return true;}
   if(action==='v7-present-exit'){presentationPrint=false;view='analysis';render();focusElement('#view-panel h1');return true;}
@@ -694,6 +721,7 @@ document.addEventListener('click', event => {
   const action = b.dataset.action;
   if(view==='print8'&&action!=='export'&&!action.startsWith('v8m-print'))closePrint8();
   if(!['v4-play','v7-record-stop'].includes(action))playback.stop();
+  if(uxAction(b.dataset.uxAction??action,b))return;
   if(v8Action(action,b))return;
   if(v7Action(action,b))return;
   if(action==='planning-preview'||action==='planning-add'){
@@ -723,7 +751,7 @@ document.addEventListener('click', event => {
     if(action==='v6-clear-filter'){libraryUi.query=libraryUi.filter='';$('#v6-search').value='';$('#v6-objective').value='';$('#v6-results').innerHTML=libraryResults(state,libraryUi,selectedExerciseId);icons();return;}
     if(!canLeave())return;
     try{
-      if(action==='v6-copy-session'){const result=copyToSession(state,selectedExerciseId,libraryUi.destination,clean);commitV4(result.candidate,'Copia independiente añadida a la sesión elegida.');return;}
+      if(action==='v6-copy-session'){const result=copyToSession(state,selectedExerciseId,libraryUi.destination,clean);if(commitV4(result.candidate,'Copia independiente añadida a la sesión elegida.')&&uxReturns.at(-1)?.view==='week'){returnContext();state.selectedSessionId=libraryUi.destination;state.activeDate=currentSession().date;exerciseOwner='session';selectedExerciseId=result.copyId;render();focusOpen('#exercise-title');}return;}
       if(action==='v6-new-exercise'){const candidate=structuredClone(state),exercise=newExercise(state);candidate.library.push(exercise);clean(candidate);selectedExerciseId=exercise.id;commitV4(candidate,'Ejercicio de biblioteca creado.');}
       if(action==='v6-select-library'){if(!state.library.some(t=>t.id===b.dataset.id))return;selectedExerciseId=b.dataset.id;}
       section='week';view='library';exerciseOwner='library';boardKey=null;ui4.weekMode='microcycle';ui4.frameIndex=-1;selectedPieceId=null;render();focusElement(action==='library'?'#v6-search':'#exercise-title');
@@ -755,7 +783,7 @@ document.addEventListener('click', event => {
     else {const next=index+(action==='task-up'?-1:1);if(next<0||next>=tasks.length)return;[tasks[index],tasks[next]]=[tasks[next],tasks[index]];}
     selectedPieceId=null;save();render();focusElement('#exercise-title');return;
   }
-  if(action==='back'){if(view==='summary')return changeView(previousView,true,true);return changeView(section,true,true);}
+  if(action==='back'){if(view==='summary')return changeView(previousView,true,true);if(uxReturns.length)return returnContext();return changeView(section,true,true);}
   if(action==='open-board' || action==='match-board') {if(!canLeave())return;boardKey=action==='match-board'?b.dataset.board:null;view='board';selectedPieceId=null;render();focusElement('#view-panel h1');return;}
   if(action==='period' || action==='calendar-prev' || action==='calendar-next') {
     if(!canLeave())return;
@@ -817,7 +845,7 @@ document.addEventListener('click', event => {
     if(storageBlocked)return notify('Guardado bloqueado: exporta antes de recuperar los datos. No se sobrescribirá la fuente.',true);
     if (!window.confirm('¿Restablecer solo el equipo de esta demo? Academia no se modifica. Se perderán los cambios guardados y de formulario del equipo.')) return;
     try{store.reset();syncStore();}catch{notify('Acceso bloqueado: no se ha restablecido.',true);return;}
-    state = fresh();Object.assign(rosterUi,rosterDefaults(state)); storageBlocked = false; storageMessage = ''; dirty = false; view = section = 'week'; selectedPieceId = selectedExerciseId = null;exerciseOwner='session';needsInitialSave=false;ui4.variantId=null;ui4.frameIndex=-1;
+    state = fresh();uxReturns.length=0;rosterQuery='';Object.assign(rosterUi,rosterDefaults(state)); storageBlocked = false; storageMessage = ''; dirty = false; view = section = 'week'; selectedPieceId = selectedExerciseId = null;exerciseOwner='session';needsInitialSave=false;ui4.variantId=null;ui4.frameIndex=-1;
     save('Demo restablecida.'); render(); focusElement('#tab-week'); return;
   }
   if (action === 'move') return movePiece(Number(b.dataset.dx),Number(b.dataset.dy));
@@ -920,7 +948,7 @@ document.addEventListener('submit', async event => {
 document.addEventListener('input', event => {
   playback.stop();
   if(event.target.id==='v6-search'){libraryUi.query=event.target.value;$('#v6-results').innerHTML=libraryResults(state,libraryUi,selectedExerciseId);icons();return;}
-  if(event.target.id==='v5-search'){for(const b of $$('.roster-desktop-list [data-action="v5-select-player"]'))b.hidden=!b.textContent.toLocaleLowerCase('es').includes(event.target.value.toLocaleLowerCase('es'));return;}
+  if(event.target.id==='v5-search'){rosterQuery=event.target.value;filterRoster(rosterQuery);return;}
   if (event.target.matches('input')) event.target.setCustomValidity('');
   if(event.target.closest('form'))refreshDirty();
 });
@@ -1055,7 +1083,7 @@ function clubGuard(event){
 function clearClubWorkspace(){
   matchContextOpen=false;
   confirmedState=null;domainUi=null;newRivalDraft=null;matchBoardId=null;rivalBoardOpen=false;printRequest=printDocument=printWorkspace=null;projectionIndex=0;delete document.body.dataset.terrenoPrintV8;
-  clubEpoch++;playback.stop();drag=null;photoBusy=false;state=null;rosterUi=null;selectedPlayerId=selectedRivalId=selectedExerciseId=selectedPieceId=null;exerciseOwner='session';homeReturn=analysisReturn=null;planningExerciseId=null;analysisSide='own';view='home';section='week';period='week';boardKey=null;dialogTrigger=null;previousView='week';exerciseSummaryOnly=false;presentationIndex=0;presentationPrint=false;
+  clubEpoch++;playback.stop();drag=null;photoBusy=false;state=null;rosterUi=null;selectedPlayerId=selectedRivalId=selectedExerciseId=selectedPieceId=null;exerciseOwner='session';homeReturn=analysisReturn=null;uxReturns.length=0;rosterQuery='';planningExerciseId=null;analysisSide='own';view='home';section='week';period='week';boardKey=null;dialogTrigger=null;previousView='week';exerciseSummaryOnly=false;presentationIndex=0;presentationPrint=false;
   Object.assign(ui4,{weekMode:'microcycle',fixtureId:null,phaseId:null,recordId:null,nutritionId:null,problemId:null,variantId:null,frameIndex:-1,boardContext:'',framePrint:null});Object.assign(libraryUi,libraryDefaults());dirty=false;dirtyForms.clear();formBaselines.clear();
   $('#view-panel').replaceChildren();$('#library-items').replaceChildren();for(const form of coreForms())HTMLFormElement.prototype.reset.call(form);for(const dialog of $$('dialog:not([data-club-ui] dialog)'))if(!dialog.closest('[data-club-ui]'))dialog.close();
   $('#notice').hidden=true;$('#notice').textContent='';$('#storage-warning').hidden=true;$('.workspace').hidden=true;$('.team-identity strong').textContent='Sin equipo abierto';$('.team-identity span').textContent='Piloto local · Adultos ficticios';
