@@ -473,14 +473,14 @@ function renderSummaryV2() {
     content=`<h2>${start} a ${end}</h2>`+state.sessions.filter(s=>s.date>=start&&s.date<=end).map(s=>`<section class="summary-section"><h2>${esc(s.date)} · ${esc(s.title)}</h2>${summaryText('Objetivo',s.objective)}<p>${minutes(s)} min previstos · Intensidad prevista: ${s.intensity??'Sin definir'}</p><p>Convocados: ${s.called.map(id=>esc(state.players.find(p=>p.id===id).name)).join(', ')||'Sin definir'}</p><ol>${s.tasks.map(t=>`<li>${esc(t.title)} · ${t.duration} min<p>${esc(t.objective)}</p></li>`).join('')}</ol>${boardSummary(s.board,'Pizarra de sesión')}</section>`).join('');
   } else if(section==='analysis')content=`<div class="summary-columns">${[['own','Equipo propio'],['rival','Rival']].map(([k,title])=>`<section><h2>${title}</h2>${Object.entries(PHASES).map(([f,v])=>summaryText(v,state.analysis[k][f])).join('')}<h3>Notas anteriores</h3>${['strengths','weaknesses','notes'].map(f=>summaryText({strengths:'Fortalezas',weaknesses:'Debilidades',notes:'Notas'}[f],state.analysis[k][f])).join('')}</section>`).join('')}</div><h2>Rivales ficticios</h2>${state.rivals.map(p=>`<section class="summary-section">${avatar(p)}<h3>${esc(p.name)}</h3><p>${p.age} años · ${p.height} cm · ${esc({right:'Derecha',left:'Izquierda',both:'Ambas'}[p.foot])}</p><p>${esc(p.description)}</p></section>`).join('')}`;
   else content=`<h2>Once · ${state.match.formation}</h2>${miniPitch(state.match.formation,state.match.lineup)}<p>${state.match.lineup.map(id=>{const p=state.players.find(p=>p.id===id);return `${p.dorsal}. ${esc(p.name)}`;}).join(' · ')}</p><h3>Notas anteriores</h3>${['attacking','defending','setPieces'].map(f=>summaryText({attacking:'Con balón',defending:'Sin balón',setPieces:'Balón parado'}[f],state.match[f])).join('')}${Object.entries(BOARDS).map(([k,v])=>boardSummary(state.match.boards[k],v)).join('')}`;
-  return heading('Resumen de preparación', {week:'Semana',analysis:'Análisis',match:'Partido'}[section],`<button class="secondary" data-action="back">${icon('arrow-left')}Volver</button><button class="secondary" data-action="print">${icon('printer')}Imprimir</button>`) + `<article id="print-summary"><p>Terreno · Demo ficticia</p>${content}</article>`;
+  return heading('Resumen de preparación', {week:'Semana',analysis:'Análisis',match:'Partido'}[section],`<button class="secondary" data-action="back">${icon('arrow-left')}Volver</button><button class="secondary" data-action="print" ${section==='week'?`title="${esc(currentSession()?.title??'Sin sesión seleccionada')}" ${!currentSession()?'disabled':''}`:''}>${icon('printer')}${section==='week'?'Imprimir sesión seleccionada':'Imprimir'}</button>`) + `<article id="print-summary"><p>Terreno · Demo ficticia</p>${content}</article>`;
 }
 function exerciseSummary(t){return `<section class="summary-section"><h3>${esc(t.title)}</h3>${planSummary(t)}${summaryText('Tiempo total previsto',t.duration===null?'Pendiente':`${t.duration} min`)}${Object.entries(NUMBERS).map(([k,[label]])=>summaryText(label,t[k]===null?'Pendiente':t[k].toLocaleString('es-ES'))).join('')}${Object.entries(TEXTS).map(([k,[label]])=>summaryText(label,t[k])).join('')}${boardSummary(t.board,'Pizarra del ejercicio')}</section>`;}
 function renderSummaryBase(){
   if(section!=='week'||previousView==='board')return renderSummaryV2();
   const start=monday(state.activeDate),end=addDays(start,6);
   const content=exerciseSummaryOnly||exerciseOwner==='library'?exerciseSummary(currentExercise()):`<h2>${start} a ${end}</h2>${state.sessions.filter(s=>s.date>=start&&s.date<=end).map(s=>`<section class="summary-section"><h2>${esc(s.date)} · ${esc(s.title)}</h2>${summaryText('Objetivo de sesión',s.objective)}${planSummary(s)}<p>${esc(mdLabel(s.date,state.fixtures.find(f=>f.id===state.referenceMatchId)))}</p><p>${volume(s)} previstos · Intensidad prevista: ${s.intensity??'Sin definir'}</p><p>Convocados: ${s.called.map(id=>esc(state.players.find(p=>p.id===id).name)).join(', ')||'Sin definir'}</p>${s.tasks.map(exerciseSummary).join('')}${boardSummary(s.board,'Pizarra general de sesión')}</section>`).join('')}`;
-  return heading('Resumen de preparación',exerciseOwner==='library'?'Biblioteca propia':exerciseSummaryOnly?'Ejercicio':'Semana',`<button class="secondary" data-action="back">${icon('arrow-left')}Volver</button><button class="secondary" data-action="print">${icon('printer')}Imprimir</button>`)+`<article id="print-summary"><p>Terreno · Demo ficticia</p>${content}</article>`;
+  return heading('Resumen de preparación',exerciseOwner==='library'?'Biblioteca propia':exerciseSummaryOnly?'Ejercicio':'Semana',`<button class="secondary" data-action="back">${icon('arrow-left')}Volver</button><button class="secondary" data-action="print" title="${esc(currentSession()?.title??'Sin sesión seleccionada')}" ${!currentSession()?'disabled':''}>${icon('printer')}Imprimir sesión seleccionada</button>`)+`<article id="print-summary"><p>Terreno · Demo ficticia</p>${content}</article>`;
 }
 function compactMatchContext8(){
   const root=$('#club-console');if(!root)return;
@@ -516,7 +516,7 @@ function rebuildPrint8(){
 function closePrint8(){
   delete document.body.dataset.terrenoPrintV8;
   if(!printWorkspace)return;
-  $('#view-panel').replaceChildren(...printWorkspace.nodes);formBaselines.clear();for(const[k,v]of printWorkspace.baselines)formBaselines.set(k,v);view=previousView;printWorkspace=null;refreshDirty();icons();if(CLUB_MODE)clubReadonly();
+  $('#view-panel').replaceChildren(...printWorkspace.nodes);formBaselines.clear();for(const[k,v]of printWorkspace.baselines)formBaselines.set(k,v);view=printWorkspace.view;previousView=printWorkspace.previousView;printWorkspace=null;refreshDirty();icons();if(CLUB_MODE)clubReadonly();
 }
 function openPrint8(request={}){
   if(view==='print8'){void printDialog8();return;}
@@ -524,7 +524,7 @@ function openPrint8(request={}){
   if(pending&&!confirm('Hay cambios pendientes. ¿Imprimir el ultimo estado confirmado, sin borradores de formulario?'))return;
   if(unsaved&&!confirm('El equipo todavia no tiene un guardado confirmado. ¿Preparar una vista marcada como borrador?'))return;
   printRequest={kind:section==='analysis'?(analysisSide==='own'?'analysis-own':'analysis-rival'):section==='match'?'match':section==='roster'?'player':'session',sessionId:state.selectedSessionId,playerId:rosterUi?.playerId??null,variantId:ui4.variantId,includeProfessional:false,includeLegacy:true,...request,source:unsaved?'candidate':'saved'};
-  rebuildPrint8();printWorkspace={nodes:[...$('#view-panel').childNodes],baselines:new Map(formBaselines),pendingDirty:dirty};previousView=view;view='print8';render();focusElement('#view-panel h1');
+  rebuildPrint8();printWorkspace={nodes:[...$('#view-panel').childNodes],baselines:new Map(formBaselines),pendingDirty:dirty,view,previousView};previousView=view;view='print8';render();focusElement('#view-panel h1');
 }
 async function printDialog8(){playback.stop();const epoch=clubEpoch;document.body.dataset.terrenoPrintV8='true';try{await preparePrintV8($('#view-panel'));if(epoch===clubEpoch&&view==='print8')window.print();}catch(error){delete document.body.dataset.terrenoPrintV8;notify(error.message,true);}}
 function domainValues8(node){const form=node.tagName==='FORM'?node:node.closest('form'),data=form?new FormData(form):null,values={};if(data)for(const key of new Set(data.keys())){const entries=data.getAll(key).filter(v=>typeof v==='string');values[key]=entries.length>1?entries:entries[0]??'';}if(node.name)values[node.name]=node.value;return values;}
@@ -795,9 +795,10 @@ document.addEventListener('click', event => {
   if(action==='template') {
     if(!canLeave())return;if(state.sessions.length>=200)return notify('Límite v4: 200 sesiones.',true);
     const config={connect:['Conectar y progresar',['rondo','possession','transition']],transition:['Transiciones y finalización',['transition','finish']],match:['Preparación de partido',['setpiece','game']]}[b.dataset.template];
-    const s={id:uid(),day:(new Date(`${state.activeDate}T12:00:00Z`).getUTCDay()+6)%7,date:state.activeDate,title:config[0],objective:'Trabajo colectivo de demo.',tasks:config[1].map(taskFrom),board:upgradeBoard({...defaultBoard(),arrows:[],text:''}),called:state.players.map(p=>p.id),intensity:null,...planDefaults()};
+    const s={id:uid(),day:(new Date(`${state.activeDate}T12:00:00Z`).getUTCDay()+6)%7,date:state.activeDate,title:config[0],objective:'Trabajo colectivo de demo.',tasks:config[1].map(taskFrom),board:upgradeBoard({...defaultBoard(),arrows:[],text:''}),called:state.players.map(p=>p.id),intensity:null,seasonId:null,...planDefaults(),load:loadDefaults()};
+    let candidate;try{candidate=clean({...state,sessions:[...state.sessions,s],selectedSessionId:s.id});}catch(error){notify(error.message,true);return;}
     exerciseOwner='session';selectedExerciseId=null;
-    state.sessions.push(s);state.selectedSessionId=s.id;save('Plantilla copiada.');render();focusElement('#session-title');return;
+    state=candidate;save('Plantilla copiada.');render();focusElement('#session-title');return;
   }
   if(action==='new-rival' || action==='edit-rival') {
     if(!canLeave())return;
@@ -903,9 +904,10 @@ document.addEventListener('submit', async event => {
   if(form.id.startsWith('v4-')||form.id.startsWith('v5-')){try{const candidate=submitRoster(form,data,state,rosterUi,ui4,formCandidate,section);if(candidate)commitV4(candidate,'Datos ficticios guardados.',form);}catch(error){notify(error.message,true);}return;}
   if (form.id === 'new-session-form') {
     const title = data.get('title').trim(); if (!title) { $('#new-title').setCustomValidity('Escribe un nombre de sesión.'); $('#new-title').reportValidity(); return; }
-    const s = { id:uid(), day:(new Date(`${state.activeDate}T12:00:00Z`).getUTCDay()+6)%7,date:state.activeDate, title, objective:data.get('objective').trim(), tasks:[], board:upgradeBoard({...defaultBoard(),arrows:[],text:''}),called:[],intensity:null,...planDefaults(),load:loadDefaults() };
+    const s = { id:uid(), day:(new Date(`${state.activeDate}T12:00:00Z`).getUTCDay()+6)%7,date:state.activeDate, title, objective:data.get('objective').trim(), tasks:[], board:upgradeBoard({...defaultBoard(),arrows:[],text:''}),called:[],intensity:null,seasonId:null,...planDefaults(),load:loadDefaults() };
+    let candidate;try{candidate=clean({...state,sessions:[...state.sessions,s],selectedSessionId:s.id});}catch(error){notify(error.message,true);return;}
     exerciseOwner='session';selectedExerciseId=null;
-    state.sessions.push(s); state.selectedSessionId = s.id; $('#session-dialog').close(); view = 'week';dirty=false; save('Sesión creada.'); render(); focusElement('#planning-destination');
+    state=candidate; $('#session-dialog').close(); view = 'week';dirty=false; save('Sesión creada.'); render(); focusElement('#planning-destination');
   } else if (form.id === 'session-edit') {
     const title = data.get('title').trim(); if (!title) { $('#session-title').setCustomValidity('Escribe un nombre de sesión.'); $('#session-title').reportValidity(); return; }
     if(!data.get('date')){notify('La sesión requiere una fecha.',true);return;}
