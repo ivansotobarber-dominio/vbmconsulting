@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Terreno, preparación deportiva para clubes de fútbol. Exploren la demo de planificación, pizarra, plantilla y partido.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Terreno · Preparación deportiva para clubes</title>
+  <link rel="icon" href="./assets/pizarra-demo.png">
+  <link rel="stylesheet" href="./site.css">
+  <script type="module" src="./site.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Ir al contenido</a>
+  <header class="site-header">
+    <a class="brand" href="#inicio" aria-label="Terreno, inicio"><span class="brand-mark" aria-hidden="true">T.</span>terreno</a>
+    <nav aria-label="Principal"><a href="#producto">Producto</a><a href="#club">Para su club</a><a href="#contacto">Contacto</a></nav>
+    <a class="command primary" data-demo href="../">Probar demo <span aria-hidden="true">&#8599;</span></a>
+  </header>
+  <main id="contenido">
+    <section class="product-cover" id="inicio" aria-labelledby="cover-title">
+      <img class="cover-image" src="./assets/pizarra-demo.png" width="1440" height="900" alt="Pizarra táctica real de Terreno, con campo, jugadores y herramientas de edición de la demo.">
+      <div class="cover-copy"><p class="eyebrow">Preparación deportiva para clubes</p><h1 id="cover-title">Terreno</h1><p>La semana, la pizarra y el partido.<br>Un mismo espacio de trabajo para su equipo.</p><div class="actions"><a class="command primary" data-demo href="../">Probar demo <span aria-hidden="true">&#8599;</span></a><a class="command secondary" href="#club">Valorar una adaptación</a></div></div>
+      <p class="cover-caption">Captura del producto demo · Equipos y adultos ficticios</p>
+    </section>
+    <section class="product-section" id="producto" aria-labelledby="product-title">
+      <div class="section-intro"><p class="eyebrow">Del entrenamiento al partido</p><h2 id="product-title">El trabajo deportivo, con contexto.</h2><p>Preparen sesiones, reutilicen tareas y lleven sus consignas al campo sin separar la planificación de la pizarra.</p></div>
+      <div class="product-view">
+        <div class="view-tabs" role="tablist" aria-label="Vistas del producto"><button id="preview-tab-plan" role="tab" aria-selected="true" aria-controls="product-preview" data-view="plan">Planificación</button><button id="preview-tab-match" role="tab" aria-selected="false" aria-controls="product-preview" tabindex="-1" data-view="match">Partido</button><button id="preview-tab-roster" role="tab" aria-selected="false" aria-controls="product-preview" tabindex="-1" data-view="roster">Plantilla</button></div>
+        <figure id="product-preview" role="tabpanel" aria-labelledby="preview-tab-plan"><img id="product-image" src="./assets/planificacion-demo.png" width="1440" height="900" loading="lazy" alt="Planificación semanal de Terreno con sesiones de entrenamiento de la demo."><figcaption id="product-caption">Planificación · Sesiones, biblioteca de tareas y preparación de la semana.</figcaption></figure>
+        <a class="text-link" data-demo href="../">Abrir el producto demo <span aria-hidden="true">&#8599;</span></a>
+      </div>
+    </section>
+    <section class="club-section" id="club" aria-labelledby="club-title">
+      <div class="section-intro"><p class="eyebrow">Una base común. Su forma de trabajar.</p><h2 id="club-title">Terreno para su club.</h2><p>Un producto compartido y configurable por club, sin mantener una aplicación distinta para cada equipo.</p></div>
+      <dl class="service-scope"><div><dt><span>01</span> Personalización inicial</dt><dd>Identidad del club, equipos y contexto de trabajo. Se concreta con ustedes antes de preparar el piloto.</dd></div><div><dt><span>02</span> Adaptaciones</dt><dd>Revisión de sus plantillas y recorridos de preparación sobre la base común. Cada cambio requiere acordar alcance y validarlo.</dd></div><div><dt><span>03</span> Mantenimiento</dt><dd>Correcciones y evolución de la base compartida. Cobertura, responsabilidades y condiciones por acordar, sin promesa de atención permanente.</dd></div></dl>
+    </section>
+    <section class="availability" aria-labelledby="availability-title"><h2 id="availability-title">Qué pueden probar hoy</h2><div><p>Demo de preparación deportiva con datos ficticios y guardado en este navegador. Incluye planificación, pizarras, plantilla y preparación del partido.</p><p>El acceso privado por invitación se valida en un piloto local. No hay un servicio compartido remoto disponible ni un alta pública. No introduzcan datos reales.</p></div></section>
+    <section class="contact-section" id="contacto" aria-labelledby="contact-title"><p class="eyebrow">Primer contacto</p><h2 id="contact-title">Hablemos de su club.</h2><p>Cuéntenos la modalidad, los equipos y cómo preparan su semana. Con esa base podremos valorar el encaje y delimitar un primer piloto.</p><a class="command primary" data-contact href="mailto:contacto@vbmconsulting.es?subject=Consulta%20Terreno">Consultar por correo <span aria-hidden="true">&#8599;</span></a><p class="contact-note">contacto@vbmconsulting.es · Canal de contacto de VB&amp;M.<br>No envíen datos personales ni documentación confidencial en esta primera consulta.</p></section>
+  </main>
+  <footer><a class="brand" href="#inicio">terreno</a><p>Preparación deportiva · Producto en desarrollo · Demo pública</p><a href="#contacto">Contacto</a></footer>
+</body>
+</html>

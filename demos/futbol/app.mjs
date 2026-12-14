@@ -1097,7 +1097,7 @@ if(CLUB_MODE){
   clubWorkspace=mountClubWorkspace({parse:clean,icons,hasDirty:()=>{refreshDirty();return dirty||Boolean(printWorkspace?.pendingDirty)||photoBusy;},exportCandidate:exportData,clear:clearClubWorkspace,onStatus:storageUI,
     applyState:(next,preserveNavigation)=>{
       if(preserveNavigation&&state){next.activeDate=state.activeDate;next.selectedSessionId=next.sessions.some(s=>s.id===state.selectedSessionId&&s.date===next.activeDate)?state.selectedSessionId:null;}
-      state=clean(next);confirmedState=structuredClone(state);domainUi=domainDefaultsUI8(state);rosterUi=rosterDefaults(state);selectedPlayerId=state.players[0].id;$('.workspace').hidden=false;$('.team-identity strong').textContent=clubWorkspace.context?.teamName??'Equipo local';render();
+      state=clean(next);confirmedState=structuredClone(state);domainUi=domainDefaultsUI8(state);rosterUi=rosterDefaults(state);selectedPlayerId=state.players[0].id;$('.workspace').hidden=false;$('.team-identity strong').textContent=clubWorkspace.context?.teamName??'Equipo local';$('.team-identity span').textContent=`${clubWorkspace.context?.clubName??'Club local'} · ${clubWorkspace.canWrite?'Edición':'Solo lectura'}`;render();
     },ack:(next,tickets)=>{
       if(!state)return;confirmedState=structuredClone(next);state.revision=next.revision;state.updatedAt=next.updatedAt;
       for(const ticket of tickets??[]){const form=document.getElementById(ticket.id);if(form&&formSignature(form)===ticket.signature)savedForm(form);}storageUI();

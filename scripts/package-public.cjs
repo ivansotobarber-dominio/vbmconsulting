@@ -49,6 +49,14 @@ const files = [
   'demos/futbol/domain-v8.css',
   'demos/futbol/print-v8.mjs',
   'demos/futbol/print-v8.css',
+  'demos/futbol/web/assets/partido-demo.png',
+  'demos/futbol/web/assets/pizarra-demo.png',
+  'demos/futbol/web/assets/planificacion-demo.png',
+  'demos/futbol/web/assets/plantilla-demo.png',
+  'demos/futbol/web/config.mjs',
+  'demos/futbol/web/index.html',
+  'demos/futbol/web/site.css',
+  'demos/futbol/web/site.mjs',
 ];
 
 function packagePublic(destination) {
